@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Stockroom — Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#ece0d1;--mute:#a08c78;--b1:#1c120b;--b2:#3a2314;--b3:#6b4228;--b4:#a8703f;--b5:#d9a066;--red:#e0674f;--line:rgba(217,160,102,.18)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.5 Manrope,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
+/* moving brown glow field */
+.field{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#000}
+.field i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.field i:nth-child(1){background:radial-gradient(circle,var(--b3),transparent 65%);top:-25vmax;left:-20vmax}
+.field i:nth-child(2){background:radial-gradient(circle,#4a2a14,transparent 65%);bottom:-30vmax;right:-25vmax;animation-duration:28s;animation-delay:-8s}
+.field i:nth-child(3){background:radial-gradient(circle,var(--b4),transparent 70%);width:40vmax;height:40vmax;top:35%;left:40%;opacity:.22;animation-duration:19s;animation-delay:-4s}
+@keyframes drift{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+.field::after{content:"";position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,.num{font-family:Syne,sans-serif;font-weight:800;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;color:var(--ink)}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 110px}
+.hidden{display:none!important}
+
+/* auth */
+.auth{min-height:100svh;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto;padding:24px 20px}
+.brand{font-size:clamp(56px,19vw,92px);line-height:.9;margin-bottom:10px;background:linear-gradient(100deg,#6b4228 0%,#f0c48c 30%,#a8703f 50%,#f0c48c 70%,#6b4228 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s linear infinite}
+@keyframes sheen{to{background-position:-250% 0}}
+.tag{color:var(--mute);margin-bottom:28px}
+.panel{background:rgba(20,12,7,.72);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:18px}
+.tabs{display:flex;gap:6px;background:#000;border-radius:14px;padding:4px;margin-bottom:14px;position:relative}
+.tabs button{flex:1;padding:10px;border-radius:11px;color:var(--mute);position:relative;z-index:1;transition:color .25s}
+.tabs button.on{color:#150c06;font-weight:700}
+.tabs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--b5);border-radius:11px;transition:transform .3s cubic-bezier(.5,1.4,.5,1)}
+.tabs.reg .pill{transform:translateX(100%)}
+label{display:block;color:var(--mute);font-size:13px;margin:12px 0 5px}
+.in{width:100%;background:#0b0603;border:1px solid var(--b2);border-radius:13px;padding:13px 14px;outline:0;transition:border .2s,box-shadow .2s}
+.in:focus{border-color:var(--b5);box-shadow:0 0 0 3px rgba(217,160,102,.15)}
+.btn{width:100%;margin-top:18px;padding:14px;border-radius:14px;font-weight:700;color:#150c06;background:linear-gradient(135deg,var(--b5),var(--b4));transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.97)}.btn:disabled{filter:grayscale(.6);opacity:.7}
+.err{color:var(--red);min-height:20px;margin-top:10px;font-size:14px}
+
+/* header + stats */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.top h2{font-size:26px}.top small{color:var(--mute);display:block;font-weight:500;font-family:Manrope;letter-spacing:0;font-size:13px}
+.out{padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--mute);font-size:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:linear-gradient(160deg,rgba(58,35,20,.8),rgba(12,7,4,.85));border:1px solid var(--line);border-radius:18px;padding:14px}
+.stat:first-child{grid-column:1/-1;background:linear-gradient(135deg,#5a3720,#150c06 70%);position:relative;overflow:hidden}
+.stat:first-child::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(240,196,140,.16) 50%,transparent 60%);transform:translateX(-100%);animation:glint 5s ease-in-out infinite}
+@keyframes glint{60%,100%{transform:translateX(100%)}}
+.stat span{color:var(--mute);font-size:13px}
+.num{font-size:30px;line-height:1.15;display:block}
+.stat:first-child .num{font-size:42px;color:var(--b5)}
+.search{margin-bottom:14px}
+
+/* list */
+.card{background:rgba(22,13,7,.82);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;animation:pop .35s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.card.gone{animation:poof .3s ease forwards}
+@keyframes poof{to{opacity:0;transform:translateX(60px) scale(.94);height:0;padding:0;margin:0;border-width:0}}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.nm{font-weight:700;font-size:16px;word-break:break-word}
+.meta{color:var(--mute);font-size:13px}
+.price{font-family:Syne;font-weight:700;color:var(--b5);white-space:nowrap}
+.low{display:inline-block;background:rgba(224,103,79,.15);color:var(--red);border-radius:8px;padding:1px 8px;font-size:12px;margin-left:6px;animation:throb 1.8s ease-in-out infinite}
+@keyframes throb{50%{opacity:.45}}
+.act{display:flex;align-items:center;gap:8px;margin-top:12px}
+.qty{display:flex;align-items:center;background:#000;border-radius:12px;border:1px solid var(--b2)}
+.qty button{width:38px;height:38px;font-size:20px;color:var(--b5)}
+.qty button:active{background:var(--b2);border-radius:11px}
+.qty b{min-width:42px;text-align:center;font-family:Syne}
+.sp{flex:1}
+.mini{padding:9px 14px;border-radius:11px;font-size:14px;border:1px solid var(--line)}
+.mini.del{color:var(--red);border-color:rgba(224,103,79,.3)}
+.mini:active{background:var(--b2)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+
+/* add button + sheet */
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));padding:15px 22px;border-radius:50px;font-weight:700;color:#150c06;background:linear-gradient(135deg,var(--b5),var(--b4));box-shadow:0 10px 30px rgba(168,112,63,.4);z-index:5;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:560px;background:#120a05;border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));max-height:92svh;overflow:auto;animation:up .35s cubic-bezier(.2,1,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{font-size:22px;margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cancel{width:100%;margin-top:8px;padding:12px;color:var(--mute)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-80px);background:var(--b5);color:#150c06;font-weight:700;padding:10px 18px;border-radius:30px;z-index:20;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="field"><i></i><i></i><i></i></div>
+
+<!-- LOGIN / REGISTER -->
+<main id="auth" class="auth hidden">
+  <h1 class="brand">Stock<br>room</h1>
+  <p class="tag">Your inventory, on every phone you own.</p>
+  <div class="panel">
+    <div class="tabs" id="tabs"><span class="pill"></span><button class="on" data-m="login">Log in</button><button data-m="register">Create account</button></div>
+    <label for="u">Username</label><input class="in" id="u" autocomplete="username" autocapitalize="none">
+    <label for="p">Password</label><input class="in" id="p" type="password" autocomplete="current-password">
+    <div class="err" id="aerr"></div>
+    <button class="btn" id="go">Log in</button>
+  </div>
+</main>
+
+<!-- APP -->
+<main id="app" class="wrap hidden">
+  <div class="top"><h2>Stockroom<small id="who"></small></h2><button class="out" id="logout">Log out</button></div>
+  <section class="stats">
+    <div class="stat"><span>Total stock value</span><b class="num" id="sv">0</b></div>
+    <div class="stat"><span>Products</span><b class="num" id="sp">0</b></div>
+    <div class="stat"><span>Low stock (5 or fewer)</span><b class="num" id="sl">0</b></div>
+  </section>
+  <input class="in search" id="q" placeholder="Search name, SKU or category">
+  <div id="list"></div>
+  <button class="fab" id="add">+ Add item</button>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== OPTIONAL: PASTE YOUR SUPABASE DETAILS HERE TO SYNC BETWEEN PHONES ======
+const SUPABASE_URL="PASTE_YOUR_PROJECT_URL";
+const SUPABASE_KEY="PASTE_YOUR_ANON_PUBLIC_KEY";
+// =================================================================================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode='login',items=[],sb=null;
+const money=n=>Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const fail=e=>{throw new Error(e.message||'Something went wrong.')};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* auth */
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#tabs').classList.toggle('reg',mode==='register');
+  $('#go').textContent=mode==='login'?'Log in':'Create account';
+  $('#p').autocomplete=mode==='login'?'current-password':'new-password';$('#aerr').textContent=''};
+const mail=u=>u+'@stockroom.app';
+async function submitAuth(){
+  const b=$('#go');$('#aerr').textContent='';
+  if(!sb){$('#aerr').textContent='Still loading. Try again in a second.';return}
+  const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;
+  if(!/^[a-z0-9_.]{3,24}$/.test(u)){$('#aerr').textContent='Username: 3-24 letters, numbers, _ or .';return}
+  if(p.length<6){$('#aerr').textContent='Password must be at least 6 characters.';return}
+  b.disabled=true;
+  try{
+    const r=mode==='login'?await sb.auth.signInWithPassword({email:mail(u),password:p}):await sb.auth.signUp({email:mail(u),password:p});
+    if(r.error){let m=r.error.message;if(/invalid login/i.test(m))m='Wrong username or password.';else if(/already/i.test(m))m='That username is already taken.';throw new Error(m)}
+    if(!r.data.session)throw new Error('Turn off "Confirm email" in Supabase (Authentication > Providers > Email), then try again.');
+    enter(u);
+  }catch(e){$('#aerr').textContent=e.message}finally{b.disabled=false}
+}
+$('#go').onclick=submitAuth;
+$('#p').onkeydown=e=>{if(e.key==='Enter')submitAuth()};
+function logoutLocal(){$('#app').classList.add('hidden');$('#auth').classList.remove('hidden')}
+$('#logout').onclick=async()=>{try{await sb.auth.signOut()}catch{}logoutLocal()};
+
+/* app */
+async function enter(name){
+  $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');
+  $('#who').textContent='Signed in as '+name;
+  await load();
+}
+async function load(){
+  try{const r=await sb.from('items').select('*').order('updated_at',{ascending:false});if(r.error)fail(r.error);items=r.data;render()}catch(e){toast(e.message)}
+}
+function countUp(el,to,fmt){
+  const from=parseFloat(el.dataset.v||0);el.dataset.v=to;const t0=performance.now();
+  (function f(t){const k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0);
+}
+function render(){
+  countUp($('#sv'),items.reduce((a,i)=>a+i.qty*i.price,0),money);
+  countUp($('#sp'),items.length,n=>Math.round(n));
+  countUp($('#sl'),items.filter(i=>i.qty<=5).length,n=>Math.round(n));
+  const q=$('#q').value.trim().toLowerCase();
+  const list=items.filter(i=>!q||[i.name,i.sku,i.category].join(' ').toLowerCase().includes(q));
+  $('#list').innerHTML=list.length?list.map(i=>`
+   <article class="card" data-id="${i.id}">
+    <div class="row"><div><div class="nm">${esc(i.name)}${i.qty<=5?'<span class="low">Low</span>':''}</div>
+     <div class="meta">${esc([i.sku,i.category].filter(Boolean).join(' • ')||'No SKU or category')}</div></div>
+     <div class="price">${money(i.price)}</div></div>
+    <div class="act">
+     <div class="qty"><button data-a="dec" aria-label="Remove one">−</button><b>${i.qty}</b><button data-a="inc" aria-label="Add one">+</button></div>
+     <span class="sp"></span>
+     <button class="mini" data-a="edit">Edit</button><button class="mini del" data-a="del">Delete</button>
+    </div></article>`).join(''):`<div class="empty">${items.length?'No items match your search.':'No items yet. Tap “Add item” to record your first product.'}</div>`;
+}
+$('#q').oninput=render;
+$('#list').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const card=b.closest('.card'),it=items.find(x=>x.id==card.dataset.id),a=b.dataset.a;
+  if(a==='edit')return sheet(it);
+  if(a==='del'){if(!confirm('Delete “'+it.name+'”? This cannot be undone.'))return;
+    try{const r=await sb.from('items').delete().eq('id',it.id);if(r.error)fail(r.error);card.classList.add('gone');setTimeout(async()=>{items=items.filter(x=>x.id!==it.id);render()},300);toast('Deleted')}catch(e){toast(e.message)}return}
+  const nq=Math.max(0,it.qty+(a==='inc'?1:-1));if(nq===it.qty)return;
+  it.qty=nq;render();
+  try{const r=await sb.from('items').update({qty:nq,updated_at:new Date().toISOString()}).eq('id',it.id);if(r.error)fail(r.error)}catch(e){toast(e.message);load()}
+};
+$('#add').onclick=()=>sheet();
+
+function sheet(it){
+  const v=document.createElement('div');v.className='veil';
+  v.innerHTML=`<div class="sheet"><h2>${it?'Edit item':'Add item'}</h2>
+   <label>Item name</label><input class="in" id="f_n" value="${esc(it?.name)}" maxlength="80">
+   <div class="two"><div><label>SKU</label><input class="in" id="f_s" value="${esc(it?.sku)}" maxlength="40"></div>
+   <div><label>Category</label><input class="in" id="f_c" value="${esc(it?.category)}" maxlength="40"></div>
+   <div><label>Quantity</label><input class="in" id="f_q" type="number" min="0" inputmode="numeric" value="${it?it.qty:1}"></div>
+   <div><label>Price</label><input class="in" id="f_p" type="number" min="0" step="0.01" inputmode="decimal" value="${it?it.price:0}"></div></div>
+   <div class="err" id="ferr"></div>
+   <button class="btn" id="save">${it?'Save changes':'Add item'}</button><button class="cancel" id="cx">Cancel</button></div>`;
+  document.body.appendChild(v);$('#f_n').focus();
+  const close=()=>v.remove();
+  v.onclick=e=>{if(e.target===v)close()};$('#cx').onclick=close;
+  $('#save').onclick=async()=>{
+    const body={name:$('#f_n').value,sku:$('#f_s').value,category:$('#f_c').value,qty:$('#f_q').value,price:$('#f_p').value};
+    if(!body.name.trim()){$('#ferr').textContent='Enter an item name.';return}
+    $('#save').disabled=true;
+    const row={name:body.name.trim(),sku:body.sku.trim(),category:body.category.trim(),qty:Math.max(0,Math.floor(+body.qty||0)),price:Math.max(0,+body.price||0),updated_at:new Date().toISOString()};
+    try{const r=it?await sb.from('items').update(row).eq('id',it.id):await sb.from('items').insert(row);if(r.error)fail(r.error);close();toast(it?'Saved':'Added');load()}
+    catch(e){$('#ferr').textContent=e.message;$('#save').disabled=false}
+  };
+}
+
+/* local mode: used until Supabase keys are added. Data stays in this phone's browser */
+function localSB(){
+  const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const cur=()=>L('sr_cur',null);
+  return{
+    auth:{
+      signUp:async({email,password})=>{const us=L('sr_users',{});if(us[email])return{error:{message:'already registered'}};us[email]=await hash(password);S('sr_users',us);S('sr_cur',email);return{data:{session:{user:{email}}}}},
+      signInWithPassword:async({email,password})=>{const us=L('sr_users',{});if(us[email]!==await hash(password))return{error:{message:'Invalid login credentials'}};S('sr_cur',email);return{data:{session:{user:{email}}}}},
+      signOut:async()=>{localStorage.removeItem('sr_cur')},
+      getSession:async()=>({data:{session:cur()?{user:{email:cur()}}:null}})
+    },
+    from:()=>{const key='sr_items_'+cur(),all=()=>L(key,[]);return{
+      select:()=>({order:async()=>({data:all().sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))})}),
+      insert:async row=>{const a=all();a.push({id:Date.now()+Math.floor(Math.random()*1000),...row});S(key,a);return{}},
+      update:row=>({eq:async(c,v)=>{S(key,all().map(i=>i.id==v?{...i,...row}:i));return{}}}),
+      delete:()=>({eq:async(c,v)=>{S(key,all().filter(i=>i.id!=v));return{}}})
+    }}
+  };
+}
+/* boot */
+(async()=>{
+  $('#auth').classList.remove('hidden');
+  const online=window.supabase&&!SUPABASE_URL.startsWith('PASTE');
+  sb=online?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):localSB();
+  if(!online)$('.tag').textContent='Offline mode: accounts and items stay on this phone only. Add Supabase keys to sync phones.';
+  const {data}=await sb.auth.getSession();
+  if(data.session)enter(data.session.user.email.split('@')[0]);
+})();
+// keep data fresh across phones when the app regains focus
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&!$('#app').classList.contains('hidden')&&!document.querySelector('.veil'))load()});
+</script>
+</body>
+</html>
