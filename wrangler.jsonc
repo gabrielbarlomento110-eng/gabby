@@ -1,0 +1,17 @@
+{
+  "name": "gabby",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stockroom",
+      "database_id": "bc9fcba3-6008-4752-a534-88b15a3d0ae6"
+    }
+  ]
+}
